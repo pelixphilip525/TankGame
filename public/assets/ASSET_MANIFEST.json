@@ -1,0 +1,78 @@
+{
+  "generatedAt": "2026-12-02T15:21:36.615Z",
+  "note": "Original meshes built for this game to match the supplied sci-fi tank concepts. Low-poly CC0 kits (Kenney, Quaternius) were reviewed and not used because their cartoon style conflicts with that direction.",
+  "assets": [
+    {
+      "name": "tank",
+      "file": "public/assets/models/tank.glb",
+      "license": "Original — project asset, no third-party restriction",
+      "source": "scripts/buildAssets.mjs",
+      "intendedUse": "Player and enemy tanks. Turret, barrel, muzzle, wheels, and exhaust are separate nodes.",
+      "status": "generated",
+      "bytes": 259528
+    },
+    {
+      "name": "crate",
+      "file": "public/assets/models/crate.glb",
+      "license": "Original — project asset, no third-party restriction",
+      "source": "scripts/buildAssets.mjs",
+      "intendedUse": "Battlefield prop, instanced at runtime.",
+      "status": "generated",
+      "bytes": 7028
+    },
+    {
+      "name": "barrier",
+      "file": "public/assets/models/barrier.glb",
+      "license": "Original — project asset, no third-party restriction",
+      "source": "scripts/buildAssets.mjs",
+      "intendedUse": "Battlefield prop, instanced at runtime.",
+      "status": "generated",
+      "bytes": 4824
+    },
+    {
+      "name": "rock",
+      "file": "public/assets/models/rock.glb",
+      "license": "Original — project asset, no third-party restriction",
+      "source": "scripts/buildAssets.mjs",
+      "intendedUse": "Battlefield prop, instanced at runtime.",
+      "status": "generated",
+      "bytes": 9356
+    },
+    {
+      "name": "tree",
+      "file": "public/assets/models/tree.glb",
+      "license": "Original — project asset, no third-party restriction",
+      "source": "scripts/buildAssets.mjs",
+      "intendedUse": "Battlefield prop, instanced at runtime.",
+      "status": "generated",
+      "bytes": 9896
+    },
+    {
+      "name": "wall",
+      "file": "public/assets/models/wall.glb",
+      "license": "Original — project asset, no third-party restriction",
+      "source": "scripts/buildAssets.mjs",
+      "intendedUse": "Battlefield prop, instanced at runtime.",
+      "status": "generated",
+      "bytes": 18852
+    },
+    {
+      "name": "tower",
+      "file": "public/assets/models/tower.glb",
+      "license": "Original — project asset, no third-party restriction",
+      "source": "scripts/buildAssets.mjs",
+      "intendedUse": "Battlefield prop, instanced at runtime.",
+      "status": "generated",
+      "bytes": 11604
+    },
+    {
+      "name": "gate",
+      "file": "public/assets/models/gate.glb",
+      "license": "Original — project asset, no third-party restriction",
+      "source": "scripts/buildAssets.mjs",
+      "intendedUse": "Battlefield prop, instanced at runtime.",
+      "status": "generated",
+      "bytes": 10676
+    }
+  ]
+}
