@@ -108,7 +108,12 @@ export class GameEngine {
       if (this.disposed) return;
       this.obstacles = built.obstacles;
       this.sun = built.sun;
-      await Promise.all([preloadMissile(this.scene), preloadShield(this.scene), this.effects.prepare()]);
+      // Large OBJ assets often fail to fetch on Vercel; each loader has a local fallback.
+      await Promise.all([
+        preloadMissile(this.scene).catch((error) => console.warn('missile preload failed', error)),
+        preloadShield(this.scene).catch((error) => console.warn('shield preload failed', error)),
+        this.effects.prepare(),
+      ]);
       if (this.disposed) return;
       await this.spawnTanks(built.shadowGen);
       this.aimSight = new AimSight(this.scene);

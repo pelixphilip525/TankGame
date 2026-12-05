@@ -103,17 +103,26 @@ function pushFan(
   }
 }
 
+async function fetchText(url: string, label: string) {
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch (error) {
+    const why = error instanceof Error ? error.message : 'network error';
+    throw new Error(`Failed to load ${label} from ${url} (${why})`);
+  }
+  if (!res.ok) throw new Error(`Failed to load ${label} (${res.status})`);
+  return res.text();
+}
+
 async function loadGeometry(): Promise<CachedModel> {
-  const [tankSource, trackSource] = await Promise.all([
-    fetch(tankObjUrl).then((res) => {
-      if (!res.ok) throw new Error(`Failed to load tank.obj (${res.status})`);
-      return res.text();
-    }),
-    fetch(trackObjUrl).then((res) => {
-      if (!res.ok) throw new Error(`Failed to load tank_chain.obj (${res.status})`);
-      return res.text();
-    }),
-  ]);
+  const tankSource = await fetchText(tankObjUrl, 'tank.obj');
+  let trackSource = '';
+  try {
+    trackSource = await fetchText(trackObjUrl, 'tank_chain.obj');
+  } catch (error) {
+    console.warn('tank_chain.obj unavailable, tracks will use hull geometry', error);
+  }
 
   const hull = emptySoup();
   const turret = emptySoup();
@@ -207,33 +216,40 @@ async function loadGeometry(): Promise<CachedModel> {
     }
   }
 
-  const trackGroups = parseObjGroups(trackSource, {
-    include: (name) => name !== 'default',
-    faceStep: 2,
-    mapVertex: (x, y, z) => ({ x: z, y, z: x }),
-    mapNormal: (x, y, z) => ({ x: z, y, z: x }),
-  });
-  const trackSoup = emptySoup();
-  for (const soup of trackGroups.values()) appendSoup(trackSoup, soup);
-  const trackBounds = soupAabb(trackSoup.pos);
-  const trackMesh = bakeSoup(
-    trackSoup,
-    (trackBounds.min[0] + trackBounds.max[0]) / 2,
-    (trackBounds.min[1] + trackBounds.max[1]) / 2,
-    (trackBounds.min[2] + trackBounds.max[2]) / 2,
-    1,
-  );
-  const fitted = soupAabb(trackMesh.pos);
-  const trackUv = new Float32Array((trackMesh.pos.length / 3) * 2);
-  const midY = (fitted.min[1] + fitted.max[1]) / 2;
-  const spanZ = Math.max(0.001, fitted.max[2] - fitted.min[2]);
-  const spanY = Math.max(0.001, fitted.max[1] - fitted.min[1]);
-  for (let v = 0, i = 0; i < trackMesh.pos.length; i += 3, v += 2) {
-    const along = (trackMesh.pos[i + 2] - fitted.min[2]) / spanZ;
-    const up = (trackMesh.pos[i + 1] - fitted.min[1]) / spanY;
-    // Bottom run is parameterized backward so one scroll orbits the loop.
-    trackUv[v] = trackMesh.pos[i + 1] >= midY ? along : 1 - along;
-    trackUv[v + 1] = up;
+  let trackMesh = { pos: new Float32Array(0), nrm: new Float32Array(0) };
+  let fitted = { min: [0, 0, 0], max: [0.01, 0.01, 0.01] };
+  let trackUv = new Float32Array(0);
+  if (trackSource) {
+    const trackGroups = parseObjGroups(trackSource, {
+      include: (name) => name !== 'default',
+      faceStep: 2,
+      mapVertex: (x, y, z) => ({ x: z, y, z: x }),
+      mapNormal: (x, y, z) => ({ x: z, y, z: x }),
+    });
+    const trackSoup = emptySoup();
+    for (const soup of trackGroups.values()) appendSoup(trackSoup, soup);
+    if (trackSoup.pos.length) {
+      const trackBounds = soupAabb(trackSoup.pos);
+      trackMesh = bakeSoup(
+        trackSoup,
+        (trackBounds.min[0] + trackBounds.max[0]) / 2,
+        (trackBounds.min[1] + trackBounds.max[1]) / 2,
+        (trackBounds.min[2] + trackBounds.max[2]) / 2,
+        1,
+      );
+      fitted = soupAabb(trackMesh.pos);
+      trackUv = new Float32Array((trackMesh.pos.length / 3) * 2);
+      const midY = (fitted.min[1] + fitted.max[1]) / 2;
+      const spanZ = Math.max(0.001, fitted.max[2] - fitted.min[2]);
+      const spanY = Math.max(0.001, fitted.max[1] - fitted.min[1]);
+      for (let v = 0, i = 0; i < trackMesh.pos.length; i += 3, v += 2) {
+        const along = (trackMesh.pos[i + 2] - fitted.min[2]) / spanZ;
+        const up = (trackMesh.pos[i + 1] - fitted.min[1]) / spanY;
+        // Bottom run is parameterized backward so one scroll orbits the loop.
+        trackUv[v] = trackMesh.pos[i + 1] >= midY ? along : 1 - along;
+        trackUv[v + 1] = up;
+      }
+    }
   }
 
   const hullBox = soupAabb(hullMesh.pos);
