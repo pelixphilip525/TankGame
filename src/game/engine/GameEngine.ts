@@ -103,12 +103,16 @@ export class GameEngine {
   }
 
   private async bootstrap() {
+    const bootWatch = window.setTimeout(() => {
+      if (this.running || this.disposed) return;
+      this.onError?.(new Error('Battlefield boot timed out. Reload and try again.'));
+    }, 45000);
     try {
       const built = await buildBattlefield(this.scene, this.camera.camera);
       if (this.disposed) return;
       this.obstacles = built.obstacles;
       this.sun = built.sun;
-      // Large OBJ assets often fail to fetch on Vercel; each loader has a local fallback.
+      // Large OBJ assets often fail/hang on Vercel; loaders use light fallbacks in production.
       await Promise.all([
         preloadMissile(this.scene).catch((error) => console.warn('missile preload failed', error)),
         preloadShield(this.scene).catch((error) => console.warn('shield preload failed', error)),
@@ -119,6 +123,7 @@ export class GameEngine {
       this.aimSight = new AimSight(this.scene);
       if (this.disposed) return;
       this.running = true;
+      window.clearTimeout(bootWatch);
       this.onReady?.();
       this.engine.runRenderLoop(() => {
         if (this.disposed) return;
@@ -127,6 +132,7 @@ export class GameEngine {
         this.scene.render();
       });
     } catch (error) {
+      window.clearTimeout(bootWatch);
       console.error(error);
       this.onError?.(error);
     }
@@ -332,7 +338,7 @@ export class GameEngine {
     const proj = new Projectile(this.scene, {
       position: pos,
       direction: dir,
-      speed: tank.isPlayer ? 24 : 20,
+      speed: tank.isPlayer ? 68 : 58,
       damage: tank.stats.damage,
       ownerId: tank.id,
       team: tank.team,
@@ -475,18 +481,31 @@ export class GameEngine {
   private sampleProjectile(p: Projectile): Tank | 'ground' | null {
     const from = p.previous;
     const to = p.mesh.position;
-    for (let s = 1; s <= 5; s++) {
-      const point = Vector3.Lerp(from, to, s / 5);
+    for (let s = 1; s <= 8; s++) {
+      const point = Vector3.Lerp(from, to, s / 8);
       if (this.projectileHits(point)) {
         p.mesh.position.copyFrom(point);
         return 'ground';
       }
       for (const tank of this.tanks) {
         if (!tank.alive || tank.id === p.ownerId || tank.team === p.team) continue;
-        if (tank.containsWorld(point)) {
-          p.mesh.position.copyFrom(point);
-          return tank;
+        if (!tank.containsWorld(point)) continue;
+        // Walk back to the first contact on the armor so part labels stay honest.
+        let entry = point.clone();
+        let prev = from;
+        for (let k = 0; k <= 8; k++) {
+          const t = k / 8;
+          const sample = Vector3.Lerp(from, point, t);
+          if (tank.containsWorld(sample)) {
+            entry = sample;
+            // Nudge slightly toward the outside along the inbound path.
+            entry = Vector3.Lerp(prev, sample, 0.35);
+            break;
+          }
+          prev = sample;
         }
+        p.mesh.position.copyFrom(entry);
+        return tank;
       }
     }
     return null;

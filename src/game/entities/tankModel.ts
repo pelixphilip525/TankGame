@@ -9,7 +9,6 @@ import {
   VertexData,
 } from '@babylonjs/core';
 import tankObjUrl from '../../assets/tank.obj?url';
-import trackObjUrl from '../../assets/tank_chain.obj?url';
 import { appendSoup, bakeSoup, emptySoup, parseObjGroups, soupAabb, type ObjSoup } from '../assets/objParser';
 import type { Team } from './Tank';
 
@@ -28,10 +27,10 @@ const BARREL_SOURCE_Y = 12.72;
 // const BARREL_COLOR = new Color3(0.3, 0.32, 0.21);
 // const TRACK_COLOR = new Color3(0.16, 0.15, 0.13);
 
-// Realistic military olive and weathered steel
-const HULL_COLOR = new Color3(0.50, 0.73, 0.36);
-const BARREL_COLOR = new Color3(0.46, 0.49, 0.33);
-const TRACK_COLOR = new Color3(0.34, 0.33, 0.31);
+// Muted military olive — kept dark under the bright sky lighting
+const HULL_COLOR = new Color3(0.18, 0.24, 0.14);
+const BARREL_COLOR = HULL_COLOR;
+const TRACK_COLOR = new Color3(0.12, 0.11, 0.1);
 // const TRACK_COLOR  = new Color3(0.48, 0.58, 0.75);
 
 interface Box {
@@ -117,11 +116,15 @@ async function fetchText(url: string, label: string) {
 
 async function loadGeometry(): Promise<CachedModel> {
   const tankSource = await fetchText(tankObjUrl, 'tank.obj');
+  // tank_chain.obj is ~29MB and stalls Vercel boots; hull side plates stay as the production track.
   let trackSource = '';
-  try {
-    trackSource = await fetchText(trackObjUrl, 'tank_chain.obj');
-  } catch (error) {
-    console.warn('tank_chain.obj unavailable, tracks will use hull geometry', error);
+  if (import.meta.env.DEV) {
+    try {
+      const { default: trackObjUrl } = await import('../../assets/tank_chain.obj?url');
+      trackSource = await fetchText(trackObjUrl, 'tank_chain.obj');
+    } catch (error) {
+      console.warn('tank_chain.obj unavailable, tracks will use hull geometry', error);
+    }
   }
 
   const hull = emptySoup();
@@ -305,7 +308,7 @@ function paint(scene: Scene, name: string, color: Color3, roughness: number, met
   material.albedoColor = color;
   material.roughness = roughness;
   material.metallic = metallic;
-  material.environmentIntensity = 0.85;
+  material.environmentIntensity = 0.45;
   if (doubleSide) {
     material.backFaceCulling = false;
     material.twoSidedLighting = true;
@@ -428,7 +431,7 @@ export async function createTankModel(scene: Scene, id: string, _team: Team) {
 
   const barrelMesh = new Mesh(`barrel_body-${id}`, scene);
   applyGeometry(barrelMesh, model.barrelPos, model.barrelNrm);
-  barrelMesh.material = paint(scene, `barrel-${id}`, BARREL_COLOR, 0.38, 0.78, true);
+  barrelMesh.material = paint(scene, `barrel-${id}`, BARREL_COLOR, 0.58, 0.08, true);
   decorate(barrelMesh, barrel);
 
   const muzzle = new TransformNode(`muzzle-${id}`, scene);

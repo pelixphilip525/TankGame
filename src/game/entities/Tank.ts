@@ -603,6 +603,7 @@ export class Tank {
     const local = this.worldToLocal(point);
     return {
       part: tankPart(local.x, local.y, local.z),
+      // Face comes from approach direction so side/rear shots stop reading as FRONT HULL.
       face: armorFace(Math.sin(this.yaw), Math.cos(this.yaw), velocity.x, velocity.z),
     };
   }

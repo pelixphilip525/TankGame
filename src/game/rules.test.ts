@@ -58,6 +58,9 @@ test('armor facing follows the shell travel relative to the hull', () => {
   assert.equal(armorFace(0, 1, 0, -1), 'front');
   assert.equal(armorFace(0, 1, 0, 1), 'rear');
   assert.equal(armorFace(0, 1, 1, 0), 'side');
+  assert.equal(armorFace(0, 1, 1, -0.2), 'side');
+  assert.equal(armorFace(0, 1, -0.2, -0.98), 'front');
+  assert.equal(armorFace(0, 1, 0.2, 0.98), 'rear');
 });
 
 test('hit part depends on where the shell meets the tank', () => {
@@ -67,12 +70,13 @@ test('hit part depends on where the shell meets the tank', () => {
   assert.equal(tankPart(0.1, 1.5, 1.4), 'gun');
 });
 
-test('each hit removes a fixed share of maximum health', () => {
+test('each hit removes a fixed share of maximum health by face', () => {
   assert.equal(resolveHitDamage(120, 0, 'hull', 'front'), 24);
   assert.equal(resolveHitDamage(120, 0, 'turret', 'side'), 60);
-  assert.equal(resolveHitDamage(120, 0, 'hull', 'rear'), 24);
+  assert.equal(resolveHitDamage(120, 0, 'hull', 'rear'), 96);
   assert.equal(resolveHitDamage(100, 0, 'gun', 'front'), 20);
   assert.equal(resolveHitDamage(100, 0, 'track', 'side'), 50);
+  assert.equal(resolveHitDamage(100, 0, 'hull', 'rear'), 80);
   assert.equal(resolveHitDamage(0, 0, 'hull', 'rear'), 0);
 });
 

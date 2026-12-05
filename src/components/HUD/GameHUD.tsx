@@ -14,6 +14,10 @@ export function GameHUD() {
   const opticZoom = useGameStore((s) => s.opticZoom);
   const aimPoint = useGameStore((s) => s.opticSight.aimPoint);
   const onTarget = useGameStore((s) => s.opticSight.onTarget);
+  const reload = useGameStore((s) => s.opticSight.reload);
+  const reloadMax = useGameStore((s) => s.opticSight.reloadMax);
+  const reloading = reload > 0.05;
+  const reloadPct = reloading ? Math.max(0, 1 - reload / Math.max(0.01, reloadMax)) : 1;
   const setGemShopOpen = useGameStore((s) => s.setGemShopOpen);
   const requestFire = useGameStore((s) => s.requestFire);
   const matchEnded = useGameStore((s) => s.matchEnded);
@@ -35,6 +39,15 @@ export function GameHUD() {
         >
           <span className="ring" />
           <i />
+        </div>
+      )}
+      {opticZoom <= 0 && (
+        <div className={`chase-reload${reloading ? ' is-reloading' : ''}`}>
+          <span>{reloading ? 'RELOADING...' : 'READY'}</span>
+          <div>
+            <i style={{ width: `${reloadPct * 100}%` }} />
+          </div>
+          <b>{reloading ? `${reload.toFixed(1)} s` : ''}</b>
         </div>
       )}
       <div className="hud-top">

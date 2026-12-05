@@ -1,10 +1,11 @@
 import { Mesh, MeshBuilder, PBRMaterial, Scene, Color3, VertexData } from '@babylonjs/core';
-import missileUrl from '../../assets/missile.obj?url';
-import shieldUrl from '../../assets/shield.obj?url';
 import { appendSoup, bakeSoup, emptySoup, parseObjGroups, soupAabb } from './objParser';
 
 let missileSource: Mesh | null = null;
 let shieldSource: Mesh | null = null;
+
+/** Huge OBJs freeze or fail on Vercel. Keep them for local `vite` only. */
+const LOAD_HEAVY_OBJS = import.meta.env.DEV;
 
 function meshFromSoup(scene: Scene, name: string, positions: Float32Array, normals: Float32Array, material: PBRMaterial) {
   const mesh = new Mesh(name, scene);
@@ -39,7 +40,11 @@ function makeMissileFallback(scene: Scene) {
   material.metallic = 0.72;
   material.roughness = 0.32;
   material.emissiveColor = new Color3(0.18, 0.08, 0.02);
-  const mesh = MeshBuilder.CreateCylinder('missileSource', { height: 1.9, diameterTop: 0.18, diameterBottom: 0.22, tessellation: 8 }, scene);
+  const mesh = MeshBuilder.CreateCylinder(
+    'missileSource',
+    { height: 1.9, diameterTop: 0.18, diameterBottom: 0.22, tessellation: 8 },
+    scene,
+  );
   mesh.rotation.x = Math.PI / 2;
   mesh.material = material;
   mesh.isPickable = false;
@@ -67,7 +72,12 @@ function makeShieldFallback(scene: Scene) {
 /** missile.obj, scaled to a real round instead of a stretched stick. Long axis stays +Z. */
 export async function preloadMissile(scene: Scene) {
   if (missileSource) return missileSource;
+  if (!LOAD_HEAVY_OBJS) {
+    missileSource = makeMissileFallback(scene);
+    return missileSource;
+  }
   try {
+    const { default: missileUrl } = await import('../../assets/missile.obj?url');
     const source = await readObj(missileUrl, 'missile.obj');
     const groups = parseObjGroups(source, { faceStep: 2 });
     const soup = emptySoup();
@@ -109,7 +119,12 @@ export function createMissileInstance(name: string) {
  */
 export async function preloadShield(scene: Scene) {
   if (shieldSource) return shieldSource;
+  if (!LOAD_HEAVY_OBJS) {
+    shieldSource = makeShieldFallback(scene);
+    return shieldSource;
+  }
   try {
+    const { default: shieldUrl } = await import('../../assets/shield.obj?url');
     const source = await readObj(shieldUrl, 'shield.obj');
     const groups = parseObjGroups(source, {
       faceStep: 48,

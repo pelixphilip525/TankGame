@@ -15,7 +15,6 @@ import {
   RawCubeTexture,
   Scene,
   ShadowGenerator,
-  SSAO2RenderingPipeline,
   StandardMaterial,
   TransformNode,
   Vector3,
@@ -97,11 +96,7 @@ export async function buildBattlefield(scene: Scene, camera: Camera) {
     pipeline.sharpenEnabled = true;
     pipeline.sharpen.edgeAmount = 0.18;
 
-    const ssao = new SSAO2RenderingPipeline('ssao', scene, 0.6, [camera]);
-    ssao.radius = 2.2;
-    ssao.totalStrength = 1.15;
-    ssao.samples = 12;
-    ssao.maxZ = 70;
+    // SSAO pulls a noise fragment chunk that 404s on some Vercel builds and stalls boot.
   } catch (error) {
     console.warn('Post processing unavailable', error);
   }
